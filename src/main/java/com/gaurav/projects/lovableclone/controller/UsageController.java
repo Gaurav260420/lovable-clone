@@ -1,16 +1,13 @@
 package com.gaurav.projects.lovableclone.controller;
 
 import com.gaurav.projects.lovableclone.dto.subscription.PlanLimitsResponse;
-import com.gaurav.projects.lovableclone.dto.subscription.PlanResponse;
-import com.gaurav.projects.lovableclone.dto.subscription.UsageService;
+import com.gaurav.projects.lovableclone.service.UsageService;
 import com.gaurav.projects.lovableclone.dto.subscription.UsageTodayResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor

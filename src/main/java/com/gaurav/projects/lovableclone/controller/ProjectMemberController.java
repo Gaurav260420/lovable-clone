@@ -4,6 +4,7 @@ import com.gaurav.projects.lovableclone.dto.auth.AuthResponse;
 import com.gaurav.projects.lovableclone.dto.auth.LoginRequest;
 import com.gaurav.projects.lovableclone.dto.member.InviteMemberRequest;
 import com.gaurav.projects.lovableclone.dto.member.MemberResponse;
+import com.gaurav.projects.lovableclone.dto.member.UpdateMemberRoleRequest;
 import com.gaurav.projects.lovableclone.dto.project.ProjectRequest;
 import com.gaurav.projects.lovableclone.dto.project.ProjectResponse;
 import com.gaurav.projects.lovableclone.dto.project.ProjectSummaryResponse;
@@ -38,13 +39,13 @@ public class ProjectMemberController {
 
 
     @PatchMapping("/{memberId}")
-    public ResponseEntity<MemberResponse> updateMemberRole(@PathVariable Long projectId,@PathVariable Long memberId, @RequestBody InviteMemberRequest request){
+    public ResponseEntity<MemberResponse> updateMemberRole(@PathVariable Long projectId,@PathVariable Long memberId, @RequestBody UpdateMemberRoleRequest request){
         Long userId = 1L;
         return ResponseEntity.ok(projectMemberService.updateMemberRole(projectId,memberId,request,userId));
     }
 
-    @PatchMapping("/{memberId}")
-    public ResponseEntity<MemberResponse> updateMemberRole(@PathVariable Long projectId,@PathVariable Long memberId){
+    @DeleteMapping("/{memberId}")
+    public ResponseEntity<MemberResponse> deleteProjectMember(@PathVariable Long projectId,@PathVariable Long memberId){
         Long userId = 1L;
         return ResponseEntity.ok(projectMemberService.deleteProjectMember(projectId,memberId,userId));
     }
