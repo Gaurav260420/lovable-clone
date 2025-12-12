@@ -5,35 +5,48 @@ import com.gaurav.projects.lovableclone.dto.project.ProjectResponse;
 import com.gaurav.projects.lovableclone.dto.project.ProjectSummaryResponse;
 import com.gaurav.projects.lovableclone.entity.Project;
 import com.gaurav.projects.lovableclone.entity.User;
+import com.gaurav.projects.lovableclone.mapper.ProjectMapper;
 import com.gaurav.projects.lovableclone.repository.ProjectRepo;
 import com.gaurav.projects.lovableclone.repository.UserRepo;
 import com.gaurav.projects.lovableclone.service.ProjectService;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class ProjectServiceImpl implements ProjectService {
     @Autowired
     private ProjectRepo projectRepo;
     @Autowired
     private UserRepo userRepo;
+    @Autowired
+    private ProjectMapper projectMapper;
 
     @Override
     public ProjectResponse createProject(ProjectRequest request, Long userId) {
-        User ower = userRepo.findById(userId).orElseThrow(() -> new RuntimeException("user not found"));
+        User ower = userRepo.findById(userId).orElseThrow();
         Project project = Project.builder()
                 .name(request.name())
                 .owner(ower)
+                .isPublic(false)
                 .build();
-       project= projectRepo.save(project);
-        return null;
+        project= projectRepo.save(project);
+        return projectMapper.toProjectResponse(project);
     }
 
     @Override
     public List<ProjectSummaryResponse> getUserProjects(Long userId) {
-        return List.of();
+//        return projectRepo.findAllAccessibleByUser(userId)
+//                .stream()
+//                .map(project -> projectMapper.toProjectSummaryResponse(project))
+//                .collect(Collectors.toList());
+
+        var projects = projectRepo.findAllAccessibleByUser(userId);
+        return projectMapper.toListProjectSummaryResponses(projects);
     }
 
     @Override

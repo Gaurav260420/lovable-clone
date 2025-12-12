@@ -28,7 +28,7 @@ public class ProjectController {
         Long userId = 1L;
         return ResponseEntity.ok(projectService.getUserProjectById(id,userId));
     }
-    @PostMapping
+    @PostMapping("/create")
     public ResponseEntity<ProjectResponse> createProject(@RequestBody ProjectRequest request){
         Long userId = 1L;
         return ResponseEntity.status(HttpStatus.CREATED).body(projectService.createProject(request,userId));

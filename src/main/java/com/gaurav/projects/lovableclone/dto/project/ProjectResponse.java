@@ -1,8 +1,15 @@
 package com.gaurav.projects.lovableclone.dto.project;
 
+import com.gaurav.projects.lovableclone.dto.auth.UserProfileResponse;
+
+import java.time.Instant;
+
 public record ProjectResponse(
         Long id,
-        String name
+        String name,
+        Instant createdAt,
+        Instant updatedAt,
+        UserProfileResponse owner
 
 ) {
 }
