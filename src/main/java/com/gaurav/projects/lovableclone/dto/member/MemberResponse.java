@@ -2,11 +2,14 @@ package com.gaurav.projects.lovableclone.dto.member;
 
 import com.gaurav.projects.lovableclone.enums.ProjectRole;
 
+import java.time.Instant;
+
 public record MemberResponse(
-        Long id,
+        Long userId,
         String email,
         String name,
         String avatarUrl,
-        ProjectRole role
+        ProjectRole projectRole,
+        Instant invitedAt
 ) {
 }

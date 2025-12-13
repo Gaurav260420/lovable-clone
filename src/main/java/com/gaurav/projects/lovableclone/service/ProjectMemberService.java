@@ -10,11 +10,11 @@ import java.util.List;
 
 @Service
 public interface ProjectMemberService {
-     List<MemberResponse> getProjectMembers(long projectId, Long userId);
+     List<MemberResponse> getProjectMembers(Long projectId, Long userId);
 
      MemberResponse inviteMember(InviteMemberRequest request, Long projectId, Long userId);
 
      MemberResponse updateMemberRole(Long projectId, Long memberId, UpdateMemberRoleRequest request, Long userId);
 
-     MemberResponse deleteProjectMember(Long projectId, Long memberId, Long userId);
+     Void deleteProjectMember(Long projectId, Long memberId, Long userId);
 }
