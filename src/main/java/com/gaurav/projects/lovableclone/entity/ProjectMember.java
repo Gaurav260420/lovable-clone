@@ -25,6 +25,7 @@ public class ProjectMember {
     @MapsId("userId")
     User user;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     ProjectRole projectRole;
 

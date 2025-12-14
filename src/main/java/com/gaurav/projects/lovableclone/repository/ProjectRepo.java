@@ -12,12 +12,11 @@ import java.util.Optional;
 @Repository
 public interface ProjectRepo extends JpaRepository<Project, Long> {
     @Query("""
-            select p FROM Project  p where p.deletedAt IS NULL AND p.owner.id= :userId order by p.updatedAt desc
+            select p FROM Project  p where p.deletedAt IS NULL order by p.updatedAt desc
             """)
     List<Project> findAllAccessibleByUser(@Param("userId") Long userId);
     @Query("""
-        select p from Project p left join fetch p.owner where p.id =:projectId and p.deletedAt is null
-         and p.owner.id =:userId
+        select p from Project p where p.id =:projectId and p.deletedAt is null
 """)
     Optional<Project> findAccessibleProjectById(@Param("projectId") Long projectId, @Param("userId") Long userId);
 }

@@ -30,25 +30,16 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
 
     @Override
     public List<MemberResponse> getProjectMembers(Long projectId, Long userId) {
-        Project project = getAccessibleProjectById(projectId, userId);
-        if (!project.getOwner().getId().equals(userId)) {
-            throw new RuntimeException("You can't get Project Members for this User");
-        }
-        List<MemberResponse> memberResponseList = new ArrayList<>();
-        memberResponseList.add(projectMemberMapper.toProjectMemberResponseFromOwner(project.getOwner()));
-        memberResponseList.addAll(projectMemberRepo.findByIdProjectId(projectId).stream()
+       getAccessibleProjectById(projectId, userId);
+        return projectMemberRepo.findByIdProjectId(projectId).stream()
                 .map(projectMemberMapper::toProjectMemberResponseFromMember)
-                .toList());
-        return memberResponseList;
+                .toList();
     }
 
     @Override
     public MemberResponse inviteMember(InviteMemberRequest request, Long projectId, Long userId) {
         Project project = getAccessibleProjectById(projectId, userId);
-        if (!project.getOwner().getId().equals(userId)) {
-            throw new RuntimeException("You can't Invite Member for this User");
-        }
-        User invitee = userRepo.findByEmail(request.email());
+        User invitee = userRepo.findByUsername(request.username()).orElseThrow();
         if(invitee.getId().equals(userId)) {
             throw new RuntimeException("You can't Invite Userself");
         }
@@ -73,9 +64,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     @Override
     public MemberResponse updateMemberRole(Long projectId, Long memberId, UpdateMemberRoleRequest request, Long userId) {
         Project project = getAccessibleProjectById(projectId, userId);
-        if (!project.getOwner().getId().equals(userId)) {
-            throw new RuntimeException("You can't get Project Members for this User");
-        }
+
         ProjectMemberId projectMemberId = new ProjectMemberId(projectId, memberId);
         ProjectMember projectMember = projectMemberRepo.findById(projectMemberId).orElseThrow();
         projectMember.setProjectRole(request.role());
@@ -86,9 +75,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     @Override
     public Void deleteProjectMember(Long projectId, Long memberId, Long userId) {
         Project project = getAccessibleProjectById(projectId, userId);
-        if(!project.getOwner().getId().equals(userId)) {
-            throw new RuntimeException("Not allowed to delete Project Member");
-        }
+
 
         ProjectMemberId projectMemberId = new ProjectMemberId(projectId, memberId);
         if(!projectMemberRepo.existsById(projectMemberId)) {

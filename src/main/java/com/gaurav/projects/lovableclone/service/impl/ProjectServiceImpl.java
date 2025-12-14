@@ -4,8 +4,13 @@ import com.gaurav.projects.lovableclone.dto.project.ProjectRequest;
 import com.gaurav.projects.lovableclone.dto.project.ProjectResponse;
 import com.gaurav.projects.lovableclone.dto.project.ProjectSummaryResponse;
 import com.gaurav.projects.lovableclone.entity.Project;
+import com.gaurav.projects.lovableclone.entity.ProjectMember;
+import com.gaurav.projects.lovableclone.entity.ProjectMemberId;
 import com.gaurav.projects.lovableclone.entity.User;
+import com.gaurav.projects.lovableclone.enums.ProjectRole;
+import com.gaurav.projects.lovableclone.error.ResourceNotFoundException;
 import com.gaurav.projects.lovableclone.mapper.ProjectMapper;
+import com.gaurav.projects.lovableclone.repository.ProjectMemberRepo;
 import com.gaurav.projects.lovableclone.repository.ProjectRepo;
 import com.gaurav.projects.lovableclone.repository.UserRepo;
 import com.gaurav.projects.lovableclone.service.ProjectService;
@@ -15,7 +20,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -26,16 +30,26 @@ public class ProjectServiceImpl implements ProjectService {
     private UserRepo userRepo;
     @Autowired
     private ProjectMapper projectMapper;
+    @Autowired
+    private ProjectMemberRepo projectMemberRepo;
 
     @Override
     public ProjectResponse createProject(ProjectRequest request, Long userId) {
-        User ower = userRepo.findById(userId).orElseThrow();
+        User ower = userRepo.findById(userId).orElseThrow(()-> new ResourceNotFoundException("User",userId.toString()));
         Project project = Project.builder()
                 .name(request.name())
-                .owner(ower)
                 .isPublic(false)
                 .build();
-        project= projectRepo.save(project);
+        ProjectMemberId projectMemberId = new ProjectMemberId(project.getId(), ower.getId());
+        ProjectMember projectMember = ProjectMember.builder()
+                .id(projectMemberId)
+                .projectRole(ProjectRole.OWNER)
+                .user(ower)
+                .acceptedAt(Instant.now())
+                .invitedAt(Instant.now())
+                .project(project)
+                .build();
+        projectMemberRepo.save(projectMember);
         return projectMapper.toProjectResponse(project);
     }
 
@@ -59,9 +73,6 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ProjectResponse updateProject(Long id, ProjectRequest request, Long userId) {
         Project project =getAccessibleProjectById(id,userId);
-        if(!project.getOwner().getId().equals(userId)){
-            throw new RuntimeException("You are npt allow to update the name");
-        }
         project.setName(request.name());
         project = projectRepo.save(project);
         return projectMapper.toProjectResponse(project);
@@ -70,14 +81,13 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public void softDelete(Long id, Long userId) {
         Project project =getAccessibleProjectById(id,userId);
-        if(!project.getOwner().getId().equals(userId)){
-            throw new RuntimeException("You can't delete this project");
-        }
         project.setDeletedAt(Instant.now());
         projectRepo.save(project);
     }
 
-    public Project getAccessibleProjectById(Long id, Long userId) {
-        return projectRepo.findAccessibleProjectById(id,userId).orElseThrow();
+    public Project getAccessibleProjectById(Long projectId, Long userId) {
+        return projectRepo.findAccessibleProjectById(projectId,userId).orElseThrow(()-> new ResourceNotFoundException(
+                "project",projectId.toString())
+        );
     }
 }

@@ -15,15 +15,17 @@ import java.time.Instant;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "projects")
+@Table(name = "projects",
+        indexes = {
+                @Index(name = "idx_projects_update_at_desc", columnList = "updated_at DESC, deleted_at"),
+                @Index(name = "idx_project_deleted_at", columnList = "deleted_at")
+        }
+)
 public class Project {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
     String name;
-    @ManyToOne
-    @JoinColumn(name="owner_id",nullable=false)
-    User owner;
     Boolean isPublic = false;
     @CreationTimestamp
     Instant createdAt;
