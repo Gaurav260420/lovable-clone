@@ -24,6 +24,11 @@ public interface ProjectRepo extends JpaRepository<Project, Long> {
     List<Project> findAllAccessibleByUser(@Param("userId") Long userId);
     @Query("""
         select p from Project p where p.id =:projectId and p.deletedAt is null
+        and  EXISTS (
+                        SELECT 1 from ProjectMember pm
+                                    where pm.id.userId = :userId
+                                    AND pm.id.projectId= p.id
+                        )
 """)
     Optional<Project> findAccessibleProjectById(@Param("projectId") Long projectId, @Param("userId") Long userId);
 }
