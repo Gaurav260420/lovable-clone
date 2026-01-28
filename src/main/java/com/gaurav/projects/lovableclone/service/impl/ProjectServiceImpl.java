@@ -20,10 +20,13 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+
+import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
 
 @Service
 @Transactional
@@ -71,25 +74,28 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public ProjectResponse getUserProjectById(Long id) {
+    @PreAuthorize("@security.canViewProject(#projectId)")
+    public ProjectResponse getUserProjectById(Long projectId) {
         Long userId = authUtil.currentUserId();
-        Project project =getAccessibleProjectById(id,userId);
+        Project project =getAccessibleProjectById(projectId,userId);
         return projectMapper.toProjectResponse(project);
     }
 
     @Override
-    public ProjectResponse updateProject(Long id, ProjectRequest request) {
+    @PreAuthorize(("@security.canEditProject(#projectId)"))
+    public ProjectResponse updateProject(Long projectId, ProjectRequest request) {
         Long userId = authUtil.currentUserId();
-        Project project =getAccessibleProjectById(id,userId);
+        Project project =getAccessibleProjectById(projectId,userId);
         project.setName(request.name());
         project = projectRepo.save(project);
         return projectMapper.toProjectResponse(project);
     }
 
     @Override
-    public void softDelete(Long id) {
+    @PreAuthorize(("@security.canDeleteProject(#projectId)"))
+    public void softDelete(Long projectId) {
         Long userId = authUtil.currentUserId();
-        Project project =getAccessibleProjectById(id,userId);
+        Project project =getAccessibleProjectById(projectId,userId);
         project.setDeletedAt(Instant.now());
         projectRepo.save(project);
     }
