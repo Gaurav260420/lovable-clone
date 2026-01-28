@@ -14,6 +14,7 @@ import com.gaurav.projects.lovableclone.repository.ProjectRepo;
 import com.gaurav.projects.lovableclone.repository.UserRepo;
 import com.gaurav.projects.lovableclone.service.ProjectMemberService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -29,6 +30,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     private final UserRepo userRepo;
 
     @Override
+    @PreAuthorize("@security.canViewMembers(#projectId)")
     public List<MemberResponse> getProjectMembers(Long projectId, Long userId) {
        getAccessibleProjectById(projectId, userId);
         return projectMemberRepo.findByIdProjectId(projectId).stream()
@@ -37,6 +39,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     }
 
     @Override
+    @PreAuthorize("@security.canManageMembers(#projectId)")
     public MemberResponse inviteMember(InviteMemberRequest request, Long projectId, Long userId) {
         Project project = getAccessibleProjectById(projectId, userId);
         User invitee = userRepo.findByUsername(request.username()).orElseThrow();
@@ -62,6 +65,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     }
 
     @Override
+    @PreAuthorize("@security.canManageMembers(#projectId)")
     public MemberResponse updateMemberRole(Long projectId, Long memberId, UpdateMemberRoleRequest request, Long userId) {
         Project project = getAccessibleProjectById(projectId, userId);
 
@@ -73,6 +77,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     }
 
     @Override
+    @PreAuthorize("@security.canManageMembers(#projectId)")
     public Void deleteProjectMember(Long projectId, Long memberId, Long userId) {
         Project project = getAccessibleProjectById(projectId, userId);
 
