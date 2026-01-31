@@ -1,5 +1,6 @@
 package com.gaurav.projects.lovableclone.error;
 
+import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -7,6 +8,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import javax.naming.AuthenticationException;
+import java.nio.file.AccessDeniedException;
 import java.util.List;
 
 @Slf4j
@@ -35,6 +38,29 @@ public class GlobalExceptionHandler {
         log.error(apiError.toString(), ex);
         return ResponseEntity.status(apiError.status()).body(apiError);
     }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> handleAuthenticationException(AuthenticationException ex){
+        ApiError apiError = new ApiError(HttpStatus.UNAUTHORIZED,"Authentication failed: "+ex.getMessage());
+        log.info(apiError.toString(),ex);
+        return ResponseEntity.status(apiError.status()).body(apiError);
+    }
+
+    @ExceptionHandler(JwtException.class)
+    public ResponseEntity<ApiError> handleJwtException(AuthenticationException ex){
+        ApiError apiError = new ApiError(HttpStatus.UNAUTHORIZED,"Invalid JWT token: "+ex.getMessage());
+        log.info(apiError.toString(),ex);
+        return ResponseEntity.status(apiError.status()).body(apiError);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDeniedException(AuthenticationException ex){
+        ApiError apiError = new ApiError(HttpStatus.UNAUTHORIZED,"Access denied: Insufficient permission "+ex.getMessage());
+        log.info(apiError.toString(),ex);
+        return ResponseEntity.status(apiError.status()).body(apiError);
+    }
+
+
 
 
 

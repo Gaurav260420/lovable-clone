@@ -10,6 +10,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final  AuthUtil authUtil;
+    private final HandlerExceptionResolver handlerExceptionResolver;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -29,22 +31,26 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-         log.info("incoming request : {} "+request.getAuthType());
+         try {
+             log.info("incoming request : {} " + request.getAuthType());
 
-        final String requestTokenHeader = request.getHeader("Authorization");
-        if(requestTokenHeader == null || !requestTokenHeader.startsWith("Bearer ")){
-            filterChain.doFilter(request,response);
-            return;
-        }
-        String token = requestTokenHeader.split("Bearer ")[1];
-        JwtUserPrincipal user = authUtil.verifyAccessToken(token);
-        if(user != null && SecurityContextHolder.getContext().getAuthentication() == null){
-            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                    user,null, user.authorities
-            );
-            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
-        }
-        filterChain.doFilter(request,response);
+             final String requestTokenHeader = request.getHeader("Authorization");
+             if (requestTokenHeader == null || !requestTokenHeader.startsWith("Bearer ")) {
+                 filterChain.doFilter(request, response);
+                 return;
+             }
+             String token = requestTokenHeader.split("Bearer ")[1];
+             JwtUserPrincipal user = authUtil.verifyAccessToken(token);
+             if (user != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                 UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                         user, null, user.authorities
+                 );
+                 SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+             }
+             filterChain.doFilter(request, response);
+         }catch (Exception e){
+             handlerExceptionResolver.resolveException(request,response,null,e);
+         }
 
 
 

@@ -25,3 +25,9 @@ jwt:
   secret-key: qwertyuiofdsdfgfdfskdjjsklhdouskdbjkdhiudhiskcn
 
 
+stripe:
+  secret: sk_test_51SuzDB3ynCDAr2BfmszhP0P6bVEmpVY7lMVPxdMwsZeCOHXYkEsntE1lkG7UJNS2qcLjFwgozXwShpQnY5RPVxnZ00wQbk1Ovx
+
+client.url: http://localhost:8080
+
+
