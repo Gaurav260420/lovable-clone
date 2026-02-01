@@ -26,7 +26,11 @@ jwt:
 
 
 stripe:
-  secret: sk_test_51SuzDB3ynCDAr2BfmszhP0P6bVEmpVY7lMVPxdMwsZeCOHXYkEsntE1lkG7UJNS2qcLjFwgozXwShpQnY5RPVxnZ00wQbk1Ovx
+  api:
+    secret: sk_test_51SuzDB3ynCDAr2BfmszhP0P6bVEmpVY7lMVPxdMwsZeCOHXYkEsntE1lkG7UJNS2qcLjFwgozXwShpQnY5RPVxnZ00wQbk1Ovx
+  webhook:
+    secret: whsec_61128663e9063bdd22171a81f5a02b13e70fbd3dbaa204192ae41a2ff84dca67
+
 
 client.url: http://localhost:8080
 

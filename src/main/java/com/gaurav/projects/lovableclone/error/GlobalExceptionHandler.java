@@ -40,23 +40,32 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiError> handleAuthenticationException(AuthenticationException ex){
-        ApiError apiError = new ApiError(HttpStatus.UNAUTHORIZED,"Authentication failed: "+ex.getMessage());
-        log.info(apiError.toString(),ex);
+    public ResponseEntity<ApiError> handleAuthenticationException(AuthenticationException ex) {
+        ApiError apiError = new ApiError(
+                HttpStatus.UNAUTHORIZED,
+                "Authentication failed: " + ex.getMessage()
+        );
+        log.warn(apiError.toString(), ex);
         return ResponseEntity.status(apiError.status()).body(apiError);
     }
 
     @ExceptionHandler(JwtException.class)
-    public ResponseEntity<ApiError> handleJwtException(AuthenticationException ex){
-        ApiError apiError = new ApiError(HttpStatus.UNAUTHORIZED,"Invalid JWT token: "+ex.getMessage());
-        log.info(apiError.toString(),ex);
+    public ResponseEntity<ApiError> handleJwtException(JwtException ex) {
+        ApiError apiError = new ApiError(
+                HttpStatus.UNAUTHORIZED,
+                "Invalid JWT token: " + ex.getMessage()
+        );
+        log.warn(apiError.toString(), ex);
         return ResponseEntity.status(apiError.status()).body(apiError);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiError> handleAccessDeniedException(AuthenticationException ex){
-        ApiError apiError = new ApiError(HttpStatus.UNAUTHORIZED,"Access denied: Insufficient permission "+ex.getMessage());
-        log.info(apiError.toString(),ex);
+    public ResponseEntity<ApiError> handleAccessDeniedException(AccessDeniedException ex) {
+        ApiError apiError = new ApiError(
+                HttpStatus.FORBIDDEN,
+                "Access denied: Insufficient permissions"
+        );
+        log.warn(apiError.toString(), ex);
         return ResponseEntity.status(apiError.status()).body(apiError);
     }
 
