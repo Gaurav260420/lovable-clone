@@ -5,13 +5,15 @@ import com.gaurav.projects.lovableclone.dto.subscription.CheckoutResponse;
 import com.gaurav.projects.lovableclone.dto.subscription.PortalResponse;
 import com.gaurav.projects.lovableclone.entity.Plan;
 import com.gaurav.projects.lovableclone.entity.User;
+import com.gaurav.projects.lovableclone.enums.SubscriptionStatus;
 import com.gaurav.projects.lovableclone.error.ResourceNotFoundException;
 import com.gaurav.projects.lovableclone.repository.PlanRepo;
 import com.gaurav.projects.lovableclone.repository.UserRepo;
 import com.gaurav.projects.lovableclone.security.AuthUtil;
 import com.gaurav.projects.lovableclone.service.PaymentProcessor;
+import com.gaurav.projects.lovableclone.service.SubscriptionService;
 import com.stripe.exception.StripeException;
-import com.stripe.model.StripeObject;
+import com.stripe.model.*;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Map;
 
 @Service
@@ -28,6 +31,7 @@ public class StripePaymentProcessor implements PaymentProcessor {
     private final AuthUtil authUtil;
     private final PlanRepo planRepo;
     private final UserRepo userRepo;
+    private final SubscriptionService subscriptionService;
     @Value("${client.url}")
     private String frontendUrl;
     @Override
@@ -36,8 +40,7 @@ public class StripePaymentProcessor implements PaymentProcessor {
         Long userId =authUtil.currentUserId();
         log.info("Stripe ID from DB = '{}'", plan.getStripePriceId());
 
-        User user = userRepo.findById(userId).orElseThrow(() ->
-                new ResourceNotFoundException("user", userId.toString()));
+         User user = getUser(userId);
 
         var params = SessionCreateParams.builder()
                 .addLineItem(
@@ -76,7 +79,107 @@ public class StripePaymentProcessor implements PaymentProcessor {
 
     @Override
     public void handleWebhookEvent(String type, StripeObject stripeObject, Map<String, String> metadata) {
-        log.info("type");
+        log.info("Handling stripe event: {}",type);
+
+        switch (type){
+            case "checkout.session.completed" -> handleCheckoutSessionCompleted((Session) stripeObject,metadata);
+            case "customer.subscription.update" ->handleCustomerSubscriptionUpdated((Subscription) stripeObject);
+            case "customer.subscription.deleted" -> handleCustomerSubscriptionDeleted((Subscription) stripeObject);
+            case "invoice.paid" -> handleInvoicePaid((Invoice) stripeObject);
+            case "invoice.payment_failed" -> handleInvoicePaymentFailed((Invoice) stripeObject);
+            default -> log.info("Ignoring the event: {}", type);
+        }
+    }
+
+    private void handleCheckoutSessionCompleted(Session session,Map<String,String> metadata){
+        if(session == null){
+            log.error("session object was null");
+            return;
+        }
+        Long userId = Long.parseLong(metadata.get("user_id"));
+        Long planId = Long.parseLong(metadata.get("plan_id"));
+
+        String subscriptionId = session.getSubscription();
+        String customerId = session.getCustomer();
+
+        User user = getUser(userId);
+        if(user.getStripeCustomerId() == null){
+            user.setStripeCustomerId(customerId);
+            userRepo.save(user);
+        }
+
+         subscriptionService.activateSubscription(userId,planId,subscriptionId,customerId);
 
     }
+    private void handleCustomerSubscriptionUpdated(Subscription subscription){
+        if(subscription == null){
+            log.error("session object was null");
+            return;
+        }
+
+        SubscriptionStatus status = mapStripeStatusToEnum(subscription.getStatus());
+        if(status == null){
+            log.warn("Unknow status '{}' for subscription {} ",subscription.getStatus(),subscription.getId());
+            return;
+        }
+
+        SubscriptionItem item = subscription.getItems().getData().get(0);
+        Instant periodStart = toInstant(item.getCurrentPeriodStart());
+        Instant periodEnd = toInstant(item.getCurrentPeriodEnd());
+        Long planId = resolvePlanId(item.getPrice());
+
+        subscriptionService.updateSubscription(subscription.getId(),status,periodStart,periodEnd,
+                subscription.getCancelAtPeriodEnd(),planId
+        );
+
+    }
+
+
+
+    private void handleCustomerSubscriptionDeleted(Subscription subscription){
+
+    }
+
+    private void handleInvoicePaid(Invoice invoice){
+
+    }
+
+    private void handleInvoicePaymentFailed(Invoice invoice){
+
+    }
+
+    private User getUser(Long userId) {
+        return userRepo.findById(userId).orElseThrow(() ->
+                new ResourceNotFoundException("user", userId.toString()));
+
+    }
+
+
+    private SubscriptionStatus mapStripeStatusToEnum(String status){
+        return switch (status){
+            case "active" -> SubscriptionStatus.ACTIVE;
+            case "trialing" -> SubscriptionStatus.TRIALING;
+            case "past_due","unpaid","paused","incomplete_expired" -> SubscriptionStatus.PAST_DUE;
+            case "canceled" -> SubscriptionStatus.CANCELLED;
+            case "incomplete" -> SubscriptionStatus.INCOMPLETE;
+            default -> {
+                log.warn("Unmapped Stripe status: {}", status);
+                yield null;
+            }
+        };
+    }
+    private Instant toInstant(Long epoch) {
+        return epoch != null ? Instant.ofEpochSecond(epoch): null;
+    }
+
+    private Long resolvePlanId(Price price) {
+        if(price == null || price.getId() == null) return null;
+        return planRepo.findByStripePriceId(price.getId())
+                .map(Plan::getId)
+                .orElse(null);
+    }
+
+
+
+
 }

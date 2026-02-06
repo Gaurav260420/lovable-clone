@@ -13,5 +13,5 @@ public interface PaymentProcessor {
 
     PortalResponse openCustomerPortal(Long userId);
 
-    void handleWebhookEvent(String type, StripeObject stripeObject, Map<String, String> metadata);
+    void handleWebhookEvent(String type, StripeObject stripeObject, java.util.Map<String, String> metadata);
 }
