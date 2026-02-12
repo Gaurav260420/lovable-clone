@@ -8,6 +8,7 @@ import com.gaurav.projects.lovableclone.entity.ProjectMember;
 import com.gaurav.projects.lovableclone.entity.ProjectMemberId;
 import com.gaurav.projects.lovableclone.entity.User;
 import com.gaurav.projects.lovableclone.enums.ProjectRole;
+import com.gaurav.projects.lovableclone.error.BadRequestException;
 import com.gaurav.projects.lovableclone.error.ResourceNotFoundException;
 import com.gaurav.projects.lovableclone.mapper.ProjectMapper;
 import com.gaurav.projects.lovableclone.repository.ProjectMemberRepo;
@@ -15,6 +16,7 @@ import com.gaurav.projects.lovableclone.repository.ProjectRepo;
 import com.gaurav.projects.lovableclone.repository.UserRepo;
 import com.gaurav.projects.lovableclone.security.AuthUtil;
 import com.gaurav.projects.lovableclone.service.ProjectService;
+import com.gaurav.projects.lovableclone.service.SubscriptionService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -39,12 +41,18 @@ public class ProjectServiceImpl implements ProjectService {
     ProjectMapper projectMapper;
     ProjectMemberRepo projectMemberRepo;
     AuthUtil authUtil;
+    SubscriptionService subscriptionService;
 
     @Override
     public ProjectResponse createProject(ProjectRequest request) {
+        if(!subscriptionService.canCreateNewProject()){
+            throw new BadRequestException("User cannot create a new project with current Plan, Upgrade plan now.");
+        }
+
         Long userId = authUtil.currentUserId();
 //        User ower = userRepo.findById(userId).orElseThrow(()-> new ResourceNotFoundException("User",userId.toString()));
         User owner = userRepo.getReferenceById(userId);
+
         Project project = Project.builder()
                 .name(request.name())
                 .isPublic(false)

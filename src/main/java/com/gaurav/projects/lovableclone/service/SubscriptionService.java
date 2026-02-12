@@ -25,4 +25,6 @@ public interface SubscriptionService {
     void renewSubscriptionPeriod(String subId, Instant periodStart, Instant periodEnd);
 
     void markSubscriptionPastDue(String subId);
+
+    boolean canCreateNewProject();
 }

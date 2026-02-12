@@ -11,6 +11,7 @@ import com.gaurav.projects.lovableclone.enums.SubscriptionStatus;
 import com.gaurav.projects.lovableclone.error.ResourceNotFoundException;
 import com.gaurav.projects.lovableclone.mapper.SubscriptionMappper;
 import com.gaurav.projects.lovableclone.repository.PlanRepo;
+import com.gaurav.projects.lovableclone.repository.ProjectMemberRepo;
 import com.gaurav.projects.lovableclone.repository.SubscriptionRepo;
 import com.gaurav.projects.lovableclone.repository.UserRepo;
 import com.gaurav.projects.lovableclone.security.AuthUtil;
@@ -32,6 +33,9 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionMappper subscriptionMappper;
     private final UserRepo userRepo;
     private final PlanRepo planRepo;
+    private final ProjectMemberRepo projectMemberRepo;
+
+    private final Integer FREE_TIER_PROJECT_ALLOWED = 1;
 
 
     @Override
@@ -127,6 +131,19 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         subscription.setStatus(SubscriptionStatus.PAST_DUE);
         subscriptionRepo.save(subscription);
         //Notify User Via Email
+    }
+
+
+    @Override
+    public boolean canCreateNewProject() {
+        Long userId = authUtil.currentUserId();
+        SubscriptionResponse currentSubcription = getCurrentSubscription();
+        int countOfOwnedProject = projectMemberRepo.countProjectOwnedByUser(userId);
+        if(currentSubcription.plan() == null){
+            return countOfOwnedProject < FREE_TIER_PROJECT_ALLOWED;
+
+        }
+        return countOfOwnedProject < currentSubcription.plan().maxProjects();
     }
 
     private User getUser(Long userId){
