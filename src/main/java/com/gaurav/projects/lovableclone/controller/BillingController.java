@@ -39,8 +39,7 @@ public class BillingController {
 
     @GetMapping("/api/subscription")
     public ResponseEntity<SubscriptionResponse> getAllSubscription(){
-        Long userId = 1L;
-        return ResponseEntity.ok(subscriptionService.getCurrentSubscription(userId));
+        return ResponseEntity.ok(subscriptionService.getCurrentSubscription());
     }
 
     @PostMapping("/api/payment/checkout")
@@ -52,8 +51,7 @@ public class BillingController {
 
     @PostMapping("/api/payment/portal")
     public ResponseEntity<PortalResponse> openCustomerPortal(){
-        Long userId = 1L;
-        return ResponseEntity.ok(paymentProcessor.openCustomerPortal(userId));
+        return ResponseEntity.ok(paymentProcessor.openCustomerPortal());
     }
 
     @PostMapping("/webhooks/payment")

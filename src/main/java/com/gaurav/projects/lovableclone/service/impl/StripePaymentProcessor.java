@@ -6,6 +6,7 @@ import com.gaurav.projects.lovableclone.dto.subscription.PortalResponse;
 import com.gaurav.projects.lovableclone.entity.Plan;
 import com.gaurav.projects.lovableclone.entity.User;
 import com.gaurav.projects.lovableclone.enums.SubscriptionStatus;
+import com.gaurav.projects.lovableclone.error.BadRequestException;
 import com.gaurav.projects.lovableclone.error.ResourceNotFoundException;
 import com.gaurav.projects.lovableclone.repository.PlanRepo;
 import com.gaurav.projects.lovableclone.repository.UserRepo;
@@ -73,8 +74,29 @@ public class StripePaymentProcessor implements PaymentProcessor {
     }
 
     @Override
-    public PortalResponse openCustomerPortal(Long userId) {
-        return null;
+    public PortalResponse openCustomerPortal() {
+        Long userId = authUtil.currentUserId();
+        User user = getUser(userId);
+
+        String stripeCustomerId = user.getStripeCustomerId();
+        if(stripeCustomerId == null && stripeCustomerId.isEmpty()){
+            throw new BadRequestException("User does not have a Stripe Customer Id UserId: "+userId);
+        }
+
+        try {
+            var portalSession = com.stripe.model.billingportal.Session.create(
+                    com.stripe.param.billingportal.SessionCreateParams.builder()
+                            .setCustomer(stripeCustomerId)
+                            .setReturnUrl(frontendUrl)
+                            .build()
+            );
+
+            return new PortalResponse(portalSession.getUrl());
+
+
+        } catch (StripeException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
@@ -83,7 +105,7 @@ public class StripePaymentProcessor implements PaymentProcessor {
 
         switch (type){
             case "checkout.session.completed" -> handleCheckoutSessionCompleted((Session) stripeObject,metadata);
-            case "customer.subscription.update" ->handleCustomerSubscriptionUpdated((Subscription) stripeObject);
+            case "customer.subscription.updated" ->handleCustomerSubscriptionUpdated((Subscription) stripeObject);
             case "customer.subscription.deleted" -> handleCustomerSubscriptionDeleted((Subscription) stripeObject);
             case "invoice.paid" -> handleInvoicePaid((Invoice) stripeObject);
             case "invoice.payment_failed" -> handleInvoicePaymentFailed((Invoice) stripeObject);
@@ -113,7 +135,7 @@ public class StripePaymentProcessor implements PaymentProcessor {
     }
     private void handleCustomerSubscriptionUpdated(Subscription subscription){
         if(subscription == null){
-            log.error("session object was null");
+            log.error("subscription object was null");
             return;
         }
 
@@ -131,20 +153,38 @@ public class StripePaymentProcessor implements PaymentProcessor {
         subscriptionService.updateSubscription(subscription.getId(),status,periodStart,periodEnd,
                 subscription.getCancelAtPeriodEnd(),planId
         );
-
     }
 
-
-
     private void handleCustomerSubscriptionDeleted(Subscription subscription){
-
+        if(subscription == null){
+            log.error("subscription object was null");
+            return;
+        }
+        subscriptionService.cancelSubscription(subscription.getId());
     }
 
     private void handleInvoicePaid(Invoice invoice){
+        String subId = extractSubscriptionId(invoice);
+        if(subId == null) return;
+        try{
+            Subscription subscription = Subscription.retrieve(subId);
+            var item = subscription.getItems().getData().get(0);
+            Instant periodStart = toInstant(item.getCurrentPeriodStart());
+            Instant periodEnd = toInstant(item.getCurrentPeriodEnd());
 
+            subscriptionService.renewSubscriptionPeriod(
+                    subId,periodStart,periodEnd
+            );
+
+        }catch (Exception e){
+            throw  new RuntimeException(e);
+        }
     }
 
     private void handleInvoicePaymentFailed(Invoice invoice){
+        String subId = extractSubscriptionId(invoice);
+        if(subId == null) return;
+        subscriptionService.markSubscriptionPastDue(subId);
 
     }
 
@@ -166,6 +206,7 @@ public class StripePaymentProcessor implements PaymentProcessor {
                 log.warn("Unmapped Stripe status: {}", status);
                 yield null;
             }
+
         };
     }
     private Instant toInstant(Long epoch) {
@@ -177,6 +218,14 @@ public class StripePaymentProcessor implements PaymentProcessor {
         return planRepo.findByStripePriceId(price.getId())
                 .map(Plan::getId)
                 .orElse(null);
+    }
+
+    private String extractSubscriptionId(Invoice invoice){
+        var parent = invoice.getParent();
+        if(parent == null) return null;
+        var subDetails = parent.getSubscriptionDetails();
+        if(subDetails == null) return null;
+        return subDetails.getSubscription();
     }
 
 
