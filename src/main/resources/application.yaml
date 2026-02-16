@@ -18,6 +18,18 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
+  ai:
+    openai:
+      api-key: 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
+      base-url: https://openrouter.ai/api
+      chat:
+        options:
+          model: stepfun/step-3.5-flash:free
+          temperature: 0.0
+
+
+
+
 server:
   port: 8090
 
