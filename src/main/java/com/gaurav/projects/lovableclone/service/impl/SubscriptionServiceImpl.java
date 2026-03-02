@@ -35,7 +35,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final PlanRepo planRepo;
     private final ProjectMemberRepo projectMemberRepo;
 
-    private final Integer FREE_TIER_PROJECT_ALLOWED = 1;
+    private final Integer FREE_TIER_PROJECT_ALLOWED = 100;
 
 
     @Override
