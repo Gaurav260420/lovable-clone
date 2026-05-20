@@ -4,7 +4,7 @@ spring:
   description: this is application
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/postgres
+    url: jdbc:postgresql://localhost:9010/pgvector_test
     username: postgres
     password: 2604
     driver-class-name: org.postgresql.Driver
@@ -20,11 +20,11 @@ spring:
 
   ai:
     openai:
-      api-key: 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
+      api-key: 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
       base-url: https://openrouter.ai/api
       chat:
         options:
-          model: stepfun/step-3.5-flash:free
+          model: openai/gpt-oss-120b:free
           temperature: 0.0
 
 
@@ -51,5 +51,11 @@ logging:
   level:
     org.springframework.ai:
       chat.client: DEBUG
+
+minio:
+  url: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin123
+  bucket: projects
 
 

@@ -28,7 +28,7 @@ public class AiGenerationServiceImpl implements AiGenerationService {
 
     @Override
     @PreAuthorize("@security.canEditProject(#projectId)")
-    public Flux<String> streamResponse(String message, Long projectId) {
+    public Flux<String> streamResponse(String userPrompt, Long projectId) {
         Long userId =  authUtil.currentUserId();
         createChatSessionIfNotCreated(projectId,userId);
 
@@ -36,11 +36,11 @@ public class AiGenerationServiceImpl implements AiGenerationService {
                 "userId",userId,
                 "projectId",projectId
         );
-        StringBuilder sb = new StringBuilder();
+        StringBuilder fullResponseBuffer = new StringBuilder();
 
         return chatClient.prompt()
                 .system(Prompt.CODE_GENERATION_SYSTEM_PROMPT)
-                .user(message)
+                .user(userPrompt)
                 .advisors(
                         advisorSpec -> {
                             advisorSpec.params(advisorParams);
@@ -50,14 +50,14 @@ public class AiGenerationServiceImpl implements AiGenerationService {
                 .chatResponse()
                 .doOnNext(response -> {
                     String content = response.getResult().getOutput().getText();
-                    sb.append(content);
+                    fullResponseBuffer.append(content);
                 })
                 .doOnComplete(() -> {
                     Schedulers.boundedElastic().schedule(()->{
-                        parseAndSaveFiles(sb.toString(),projectId);
+                        parseAndSaveFiles(fullResponseBuffer.toString(),projectId);
                     });
                 })
-                .doOnError(error -> log.error("Error during streaming for"))
+                .doOnError(error -> log.error("Error during streaming for projectId: {}",projectId))
                 .map(response -> Objects.requireNonNull(response.getResult().getOutput().getText()));
     }
 
